@@ -15,3 +15,4 @@ This folder records significant architecture decisions and the reasoning behind 
 | [0001](0001-modular-monolith-tiered-architecture.md) | Modular monolith & tiered architecture | Accepted |
 | [0002](0002-module-boundary-enforcement.md) | Module-boundary enforcement strategy | Accepted |
 | [0003](0003-tenant-isolation-tenant-id-rls.md) | Tenant isolation via `tenant_id` + Postgres RLS | Accepted |
+| [0004](0004-tenants-iam-identity-rbac.md) | Tenants registry & IAM: siloed identity + generic RBAC | Accepted |

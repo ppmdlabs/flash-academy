@@ -37,6 +37,10 @@ graph TD
 - Tier 2 references only Tier 1.
 - Tier 3 references Tier 1 and Tier 2.
 
+### Dependencies within a tier
+
+The "never depend upward" rule forbids **cross-tier upward** dependencies only. **Acyclic dependencies *between modules of the same tier* are allowed.** For example, the Tier-1 [`iam`](../tiers/tier-1-platform/iam/README.md) module depends on the Tier-1 [`tenants`](../tiers/tier-1-platform/tenants/README.md) module to resolve `tenant_id` — both are Tier 1, the dependency is one-way, and it does not cross a tier boundary, so it is legal. Cycles between modules (in any tier) remain forbidden. See [ADR-0004](../decisions/0004-tenants-iam-identity-rbac.md).
+
 ## What changes when onboarding a new tenant
 
 Only **Tier 3** changes. Tiers 1 and 2 are tenant-agnostic and are reused as-is.

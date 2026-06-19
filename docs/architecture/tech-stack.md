@@ -12,6 +12,7 @@
 | Persistence | TBD (Spring Data JPA / JOOQ / …) | <!-- TODO --> |
 | Migrations | **Flyway** | Per-module migrations — also add `tenant_id` + RLS on tenant-scoped tables; see [data architecture](../data/data-architecture.md) |
 | Tenant isolation | **`tenant_id` + Postgres RLS** | Single DB; RLS-enforced, app role without `BYPASSRLS` — see [ADR-0003](../decisions/0003-tenant-isolation-tenant-id-rls.md) |
+| Identity & access | **Pluggable `Authenticator` + generic RBAC** | Provider TBD (later ADR); siloed tenant-scoped identity, roles-as-data — see [ADR-0004](../decisions/0004-tenants-iam-identity-rbac.md), [`iam`](../tiers/tier-1-platform/iam/README.md) |
 | Module framework | **Spring Modulith** | Enforces module boundaries and tier dependency direction; provides the event publication registry and module docs |
 | Build | **Gradle, single module** | Tier-namespaced packages; split into subprojects deferred — see [ADR-0002](../decisions/0002-module-boundary-enforcement.md) |
 
@@ -33,7 +34,9 @@ Multi-module Gradle and ArchUnit are deferred until a concrete trigger — see [
 
 **Tenant context** is resolved from the authenticated principal's tenant claim at the request boundary and bound to each DB transaction via `SET LOCAL app.current_tenant`, backing the RLS isolation above — see [multi-tenancy](multi-tenancy.md#tenant-context).
 
-<!-- TODO: auth scheme, API style (REST/GraphQL), validation, observability, testing approach. -->
+**Identity & access** ([ADR-0004](../decisions/0004-tenants-iam-identity-rbac.md), [`iam`](../tiers/tier-1-platform/iam/README.md)): credential verification is hidden behind a provider-agnostic `Authenticator` (concrete provider — self-managed vs external IdP — deferred to a later ADR), and authorization is generic RBAC with roles-as-data. The fixed contract now is the **principal/claims** (`user_id`, `tenant_id`, `roles`), which feeds the tenant interceptor above.
+
+<!-- TODO: API style (REST/GraphQL), validation, observability, testing approach. -->
 
 ## Related
 

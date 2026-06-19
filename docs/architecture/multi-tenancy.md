@@ -15,7 +15,7 @@ Tenant identity is resolved **once at the request boundary**, from the authentic
 
 Work that has **no inbound request** — background jobs, async domain-event handlers — must establish tenant context explicitly before touching tenant-scoped data.
 
-<!-- TODO: pin the tenant-claim format and the request resolver once auth is designed (see tech-stack cross-cutting). -->
+The **resolver and the tenant claim are now designed** ([ADR-0004](../decisions/0004-tenants-iam-identity-rbac.md)): each tenant has its own subdomain; the edge resolves the subdomain to a tenant (via [`tenants.resolveBySlug`](../tiers/tier-1-platform/tenants/README.md)) **before** authentication, then the user authenticates *within* that tenant. Authentication ([`iam`](../tiers/tier-1-platform/iam/README.md)) issues a principal carrying `user_id`, `tenant_id`, and `roles`; the interceptor above reads `tenant_id` from that validated principal. Identity is **siloed per tenant** — a user account belongs to exactly one tenant.
 
 ## Data isolation
 
@@ -35,6 +35,13 @@ See [data architecture](../data/data-architecture.md#multi-tenant-data-isolation
 - **Onboarding a tenant** inserts rows (a new `tenant_id`) plus Tier 3 config — it never changes Tier 1/2 schema or logic.
 
 See [tiered architecture](tiered-architecture.md) for the dependency rules.
+
+## Two planes
+
+There are two distinct identity/access planes ([ADR-0004 §7](../decisions/0004-tenants-iam-identity-rbac.md)):
+
+- **Tenant plane** — a tenant's own Owner/Coach/Player. Siloed, tenant-scoped identity in [`iam`](../tiers/tier-1-platform/iam/README.md), RLS-enforced. **This is what the design above covers.**
+- **Control plane** — Flash Inc.'s own operators/support who oversee *all* tenants: a separate, global identity population with cross-tenant access via tenant impersonation or the elevated read path [ADR-0003](../decisions/0003-tenant-isolation-tenant-id-rls.md) foresaw. **Explicitly deferred** to its own later ADR/module — it is additive and does not change the siloed tenant model.
 
 ## Related
 

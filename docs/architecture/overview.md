@@ -12,19 +12,25 @@ Flash Academy is built as a **modular monolith** on Spring Boot, backed by a **s
 
 ## System context (C4 — Level 1)
 
+Within a tenant, users hold one or more **authorization roles** — **Owner**, **Coach**, or **Player** (seeded per tenant; see [ADR-0004](../decisions/0004-tenants-iam-identity-rbac.md)).
+
 ```mermaid
 graph TB
-    user["Facility staff / admin"]
-    member["Member / player"]
+    owner["Owner<br/>(runs the academy)"]
+    coach["Coach<br/>(coaches, manages sessions)"]
+    player["Player<br/>(books, plays)"]
     system["Flash Academy<br/>(Modular Monolith)"]
     db[("Postgres<br/>(schema-per-module)")]
 
-    user -->|manages facility| system
-    member -->|books, views| system
+    owner -->|manages tenant| system
+    coach -->|coaches, schedules| system
+    player -->|books, views| system
     system --> db
 
-    %% TODO: add external integrations (payments, notifications, auth) as they are introduced
+    %% TODO: add external integrations (payments, notifications) as they are introduced
 ```
+
+Identity, authentication, and these roles are owned by the Tier-1 [`tenants`](../tiers/tier-1-platform/tenants/README.md) and [`iam`](../tiers/tier-1-platform/iam/README.md) modules — see [ADR-0004](../decisions/0004-tenants-iam-identity-rbac.md).
 
 ## Container view
 
@@ -39,3 +45,4 @@ See [tiered-architecture.md](tiered-architecture.md) for the module/tier contain
 - [Tech stack](tech-stack.md)
 - [Data architecture](../data/data-architecture.md)
 - [ADR 0001 — Modular monolith & tiered architecture](../decisions/0001-modular-monolith-tiered-architecture.md)
+- [ADR 0004 — Tenants registry & IAM](../decisions/0004-tenants-iam-identity-rbac.md)
