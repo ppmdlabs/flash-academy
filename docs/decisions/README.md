@@ -13,3 +13,4 @@ This folder records significant architecture decisions and the reasoning behind 
 | # | Title | Status |
 |---|-------|--------|
 | [0001](0001-modular-monolith-tiered-architecture.md) | Modular monolith & tiered architecture | Accepted |
+| [0002](0002-module-boundary-enforcement.md) | Module-boundary enforcement strategy | Accepted |
