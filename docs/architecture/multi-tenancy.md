@@ -1,6 +1,6 @@
 # Multi-Tenancy
 
-> Status: scaffold — finalize the isolation strategy before the first tenant-aware module ships.
+> Status: isolation strategy decided ([ADR-0003](../decisions/0003-tenant-isolation-tenant-id-rls.md)); propagation mechanics being built out.
 
 ## Principle
 
@@ -8,20 +8,31 @@
 
 ## Tenant context
 
-<!-- TODO: how a tenant is identified per request (header / subdomain / token claim),
-     how tenant context propagates through the modular monolith, and where it is resolved. -->
+Tenant identity is resolved **once at the request boundary**, from the authenticated principal's **tenant claim**, into a request-scoped tenant context. A platform-level transaction interceptor then binds it to the database session per transaction via `SET LOCAL app.current_tenant = …`, so:
+
+- The value is scoped to the transaction and **cleared automatically on commit/rollback** — required for safety behind a connection pool.
+- Module code never reads or sets tenant context by hand; isolation is enforced underneath it (see [Data isolation](#data-isolation)).
+
+Work that has **no inbound request** — background jobs, async domain-event handlers — must establish tenant context explicitly before touching tenant-scoped data.
+
+<!-- TODO: pin the tenant-claim format and the request resolver once auth is designed (see tech-stack cross-cutting). -->
 
 ## Data isolation
 
-The system uses a single Postgres database with [schema-per-module](../data/data-architecture.md). The tenant-isolation approach within that model is to be decided and recorded as an ADR.
+The system uses a single Postgres database with [schema-per-module](../data/data-architecture.md). Within that model, tenants are isolated by a **`tenant_id` discriminator column enforced by Postgres Row-Level Security (RLS)** — see **[ADR-0003](../decisions/0003-tenant-isolation-tenant-id-rls.md)** for the full rationale and trade-offs.
 
-<!-- TODO: choose and document — e.g. tenant_id discriminator column vs schema-per-tenant vs hybrid.
-     Capture the decision in docs/decisions/. -->
+- Every **tenant-scoped** table carries a non-null `tenant_id`; RLS is **enabled and forced**, with policies filtering on `current_setting('app.current_tenant')`.
+- The application connects through a role **without `BYPASSRLS`**, so RLS is the real isolation boundary — a missing `WHERE tenant_id` clause cannot leak data across tenants.
+- **Global / platform** tables that are not tenant-scoped (e.g. the tenant registry) carry no `tenant_id` and no RLS.
+
+See [data architecture](../data/data-architecture.md#multi-tenant-data-isolation) for the data-layer view.
 
 ## Tier boundaries and tenancy
 
-- **Tier 1 (Platform)** and **Tier 2 (Domain)** are **tenant-agnostic** — no tenant-specific logic.
-- **Tier 3 (Tenant)** holds all per-tenant configuration and customization.
+- **Tier 1 (Platform)** and **Tier 2 (Domain)** are **tenant-agnostic in behavior** — no tenant-specific logic or branching. They still carry `tenant_id` and inherit RLS; that is *structural*, not behavioral, and does not violate tenant-agnosticism.
+- The tenant-isolation **mechanism** (context resolution, the `SET LOCAL` interceptor, RLS conventions) is a cross-cutting **Tier 1** platform concern, applied uniformly.
+- **Tier 3 (Tenant)** holds all per-tenant **configuration and customization**.
+- **Onboarding a tenant** inserts rows (a new `tenant_id`) plus Tier 3 config — it never changes Tier 1/2 schema or logic.
 
 See [tiered architecture](tiered-architecture.md) for the dependency rules.
 

@@ -31,7 +31,14 @@ graph TB
 
 ## Multi-tenant data isolation
 
-The within-schema tenant isolation strategy is open — see [multi-tenancy](../architecture/multi-tenancy.md). Document the chosen approach as an ADR.
+Within each module's schema, tenants are isolated by a **`tenant_id` discriminator column enforced by Postgres Row-Level Security (RLS)** — see **[ADR-0003](../decisions/0003-tenant-isolation-tenant-id-rls.md)** and [multi-tenancy](../architecture/multi-tenancy.md#data-isolation).
+
+- **Tenant-scoped tables** carry a non-null `tenant_id` (UUID), have RLS **enabled and forced** (`ENABLE` + `FORCE ROW LEVEL SECURITY`), and a policy filtering on `tenant_id = current_setting('app.current_tenant')::uuid`. `tenant_id` leads the indexes for tenant-scoped access paths.
+- **Global / platform tables** that are not tenant-scoped (e.g. the tenant registry, system reference data) carry no `tenant_id` and no RLS. Each module classifies each of its tables.
+- The application connects through a **non-superuser role without `BYPASSRLS`**; a separate migration/admin role owns schema changes.
+- Tenant context reaches the session via `SET LOCAL app.current_tenant`, set per transaction by a platform interceptor — see [tenant context](../architecture/multi-tenancy.md#tenant-context).
+
+Each module's [Flyway migrations](#migrations) add `tenant_id`, enable + force RLS, and create the policy on its tenant-scoped tables; a shared convention/helper standardizes this across modules.
 
 ## Related
 
